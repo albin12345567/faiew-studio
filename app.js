@@ -1,26 +1,60 @@
 /* ---------- Edit these ---------- */
 const CONFIG = {
   name: "Faiew Studio",
-  tagline: "Moments, light and quiet details.",
-  bio: "Faiew Studio is a photography practice focused on honest light, considered composition and the small moments that tell the bigger story. Available for commissions, collaborations and prints.",
-  email: "hello@example.com",          // <- put your real email here
+  tagline: "Moments, light and quiet details — photographed with intention.",
+  bio: "Faiew Studio is a photography practice built around honest light, considered composition and the small moments that tell the bigger story. Available for commissions, collaborations and prints.",
+  email: "business.faiewstudio@gmail.com",
   instagram: "https://www.instagram.com/faiew.studio",
+  handle: "@faiew.studio",
+  ticker: ["Portraits", "Moments", "Light", "Stories", "Details", "Faiew Studio"],
 };
 /* -------------------------------- */
 
 const $ = (id) => document.getElementById(id);
 let photos = [], visible = [], current = 0;
 
+/* Static content */
 document.title = `${CONFIG.name} — Photography Portfolio`;
-$("siteTitle").textContent = CONFIG.name;
+const [first, ...rest] = CONFIG.name.split(" ");
+$("siteTitle").innerHTML = `<span>${first}</span> <em>${rest.join(" ")}</em>`;
 $("siteTagline").textContent = CONFIG.tagline;
 $("bio").textContent = CONFIG.bio;
 $("emailLink").href = `mailto:${CONFIG.email}`;
+$("emailLink").textContent = CONFIG.email;
 $("igLink").href = CONFIG.instagram;
+$("igHero").href = CONFIG.instagram;
+$("igHero").textContent = `${CONFIG.handle} ↗`;
 $("year").textContent = `© ${new Date().getFullYear()}`;
+$("marquee").innerHTML = [...CONFIG.ticker, ...CONFIG.ticker, ...CONFIG.ticker, ...CONFIG.ticker]
+  .map((t) => `<span>${t}</span>`).join("");
 
-addEventListener("scroll", () => $("nav").classList.toggle("solid", scrollY > 40), { passive: true });
+/* Copy email */
+$("copyBtn").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(CONFIG.email); $("copyBtn").textContent = "Copied ✓"; }
+  catch { location.href = `mailto:${CONFIG.email}`; }
+  setTimeout(() => $("copyBtn").textContent = "Copy email", 2000);
+});
 
+/* Nav: solid on scroll, progress bar, scroll-spy, mobile menu */
+const nav = $("nav"), links = [...document.querySelectorAll("#navLinks a")];
+addEventListener("scroll", () => {
+  nav.classList.toggle("solid", scrollY > 40);
+  const h = document.documentElement.scrollHeight - innerHeight;
+  $("progress").style.width = (h > 0 ? (scrollY / h) * 100 : 0) + "%";
+}, { passive: true });
+const spy = new IntersectionObserver((es) => es.forEach((e) => {
+  if (e.isIntersecting) links.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + e.target.id));
+}), { rootMargin: "-45% 0px -50% 0px" });
+["work", "about", "contact"].forEach((id) => spy.observe($(id)));
+$("menu").addEventListener("click", () => {
+  const open = $("navLinks").classList.toggle("open");
+  $("menu").setAttribute("aria-expanded", open);
+});
+links.forEach((a) => a.addEventListener("click", () => {
+  $("navLinks").classList.remove("open"); $("menu").setAttribute("aria-expanded", false);
+}));
+
+/* Data */
 async function load() {
   try {
     const res = await fetch("data/photos.json", { cache: "no-cache" });
@@ -29,44 +63,81 @@ async function load() {
   photos.sort((a, b) => new Date(b.date) - new Date(a.date));
 
   if (!photos.length) {
-    // Elegant placeholder tiles until the first sync fills the gallery.
     const ratios = ["", "tall", "wide", "tall", "", "wide"];
-    $("grid").innerHTML = ratios.map(r => `<div class="card in"><div class="ph ${r}"></div></div>`).join("");
+    $("grid").innerHTML = ratios.map((r) => `<div class="card in"><div class="ph ${r}"></div></div>`).join("");
     $("empty").hidden = false;
+    $("slideCount").textContent = CONFIG.handle;
     return;
   }
-  if (photos[0]) $("heroBg").style.backgroundImage = `url("${photos[0].src}")`;
+  initHero();
+  initAbout();
   buildFilters();
   render(photos);
 }
 
+/* Hero slideshow (latest photos) */
+function initHero() {
+  const picks = photos.slice(0, 5);
+  $("slides").innerHTML = picks.map((p) => `<div class="slide" style="background-image:url('${p.src}')"></div>`).join("");
+  const slides = [...document.querySelectorAll(".slide")];
+  let i = 0;
+  const show = () => {
+    slides.forEach((s, n) => { s.classList.remove("on"); if (n === i) { void s.offsetWidth; s.classList.add("on"); } });
+    $("slideCount").textContent = `${String(i + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
+    i = (i + 1) % slides.length;
+  };
+  show();
+  if (slides.length > 1) setInterval(show, 6000);
+}
+
+/* About image + stats */
+function initAbout() {
+  const pick = photos[Math.min(5, photos.length - 1)] || photos[0];
+  $("aboutImg").style.backgroundImage = `url("${pick.src}")`;
+  const since = new Date(photos[photos.length - 1].date).getFullYear();
+  const tags = new Set(photos.flatMap((p) => p.tags || [])).size;
+  const stat = (n, l) => `<div><strong>${n}</strong><span>${l}</span></div>`;
+  $("stats").innerHTML = stat(photos.length, "Photographs") + stat(since, "Shooting since") + (tags ? stat(tags, "Themes") : "");
+}
+
+/* Filters + layout toggle */
 function buildFilters() {
   const tally = {};
-  photos.forEach(p => (p.tags || []).forEach(t => tally[t] = (tally[t] || 0) + 1));
-  const top = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 8).map(e => e[0]);
-  if (!top.length) return;
+  photos.forEach((p) => (p.tags || []).forEach((t) => tally[t] = (tally[t] || 0) + 1));
+  const top = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 8).map((e) => e[0]);
   const wrap = $("filters");
-  wrap.innerHTML = ["All", ...top].map((t, i) =>
-    `<button class="chip${i ? "" : " on"}" data-tag="${i ? t : ""}">${i ? "#" + t : t}</button>`).join("");
-  wrap.addEventListener("click", (e) => {
-    const b = e.target.closest(".chip"); if (!b) return;
-    wrap.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === b));
-    const tag = b.dataset.tag;
-    render(tag ? photos.filter(p => (p.tags || []).includes(tag)) : photos);
+  if (top.length) {
+    wrap.innerHTML = ["All", ...top].map((t, i) =>
+      `<button class="chip${i ? "" : " on"}" data-tag="${i ? t : ""}">${i ? "#" + t : t}</button>`).join("");
+    wrap.addEventListener("click", (e) => {
+      const b = e.target.closest(".chip"); if (!b) return;
+      wrap.querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", c === b));
+      const tag = b.dataset.tag;
+      render(tag ? photos.filter((p) => (p.tags || []).includes(tag)) : photos);
+    });
+  }
+  $("views").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    $("views").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    $("grid").classList.toggle("uniform", b.dataset.view === "uniform");
   });
 }
 
-function esc(s = "") { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+const esc = (s = "") => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = (d) => d ? new Date(d).toLocaleDateString("en-CA", { year: "numeric", month: "short", day: "numeric" }) : "";
 
 function render(list) {
   visible = list;
   $("count").textContent = `${list.length} photograph${list.length === 1 ? "" : "s"}`;
-  $("grid").innerHTML = list.map((p, i) =>
-    `<figure class="card" data-i="${i}"><img src="${p.src}" alt="${esc(p.caption || CONFIG.name + " photograph")}" loading="lazy" decoding="async"></figure>`).join("");
-  const io = new IntersectionObserver((entries) => entries.forEach(en => {
+  $("grid").innerHTML = list.map((p, i) => `
+    <figure class="card" data-i="${i}" style="--d:${(i % 6) * 70}ms">
+      <img src="${p.src}" alt="${esc(p.caption || CONFIG.name + " photograph")}" loading="lazy" decoding="async">
+      <figcaption><small>${fmt(p.date)}</small>${esc((p.caption || "").slice(0, 70))}</figcaption>
+    </figure>`).join("");
+  const io = new IntersectionObserver((entries) => entries.forEach((en) => {
     if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
   }), { rootMargin: "0px 0px -6% 0px" });
-  $("grid").querySelectorAll(".card").forEach(c => {
+  $("grid").querySelectorAll(".card").forEach((c) => {
     io.observe(c);
     const img = c.querySelector("img");
     img.complete ? img.classList.add("loaded") : img.addEventListener("load", () => img.classList.add("loaded"));
@@ -80,6 +151,8 @@ function show(i) {
   const p = visible[current];
   $("lbImg").src = p.src; $("lbImg").alt = p.caption || "";
   $("lbCaption").textContent = p.caption || "";
+  $("lbDate").textContent = fmt(p.date);
+  $("lbCount").textContent = `${String(current + 1).padStart(2, "0")} / ${String(visible.length).padStart(2, "0")}`;
   $("lbLink").href = p.permalink || CONFIG.instagram;
   $("lbLink").hidden = !p.permalink;
 }
