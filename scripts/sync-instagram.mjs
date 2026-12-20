@@ -6,20 +6,25 @@ import path from "node:path";
 const TOKEN = process.env.IG_ACCESS_TOKEN;
 if (!TOKEN) { console.error("Missing IG_ACCESS_TOKEN"); process.exit(1); }
 
-const API = "https://graph.instagram.com";
+// Two modes:
+//  - IG_USER_ID set  -> Facebook/Unified login token (graph.facebook.com), never-expiring system-user token
+//  - IG_USER_ID unset -> classic Instagram login token (graph.instagram.com)
+const IG_USER_ID = process.env.IG_USER_ID;
+const API = IG_USER_ID ? "https://graph.facebook.com/v23.0" : "https://graph.instagram.com";
+const ME = IG_USER_ID || "me";
 const PHOTOS_DIR = "photos";
 const DATA_FILE = "data/photos.json";
 const exists = (f) => access(f).then(() => true, () => false);
 
 // Keep the long-lived token alive (valid 60 days, refreshed on every run).
-try {
+if (!IG_USER_ID) try {
   const r = await fetch(`${API}/refresh_access_token?grant_type=ig_refresh_token&access_token=${TOKEN}`);
   console.log("Token refresh:", r.ok ? "ok" : `skipped (${r.status})`);
 } catch { console.log("Token refresh skipped"); }
 
 // 1. Fetch all media, following pagination (this backfills your full history).
 const fields = "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,children{id,media_type,media_url}";
-let url = `${API}/me/media?fields=${fields}&limit=50&access_token=${TOKEN}`;
+let url = `${API}/${ME}/media?fields=${fields}&limit=50&access_token=${TOKEN}`;
 const media = [];
 while (url) {
   const res = await fetch(url);
