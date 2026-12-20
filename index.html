@@ -4,20 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Faiew Studio — Photography Portfolio</title>
-  <meta name="description" content="Photography portfolio of Faiew Studio. Fresh work, synced from Instagram.">
+  <meta name="description" content="Photography portfolio of Faiew Studio. Portraits, moments and light. Available for bookings and collaborations.">
   <meta property="og:title" content="Faiew Studio — Photography">
   <meta property="og:description" content="Photography portfolio of Faiew Studio.">
   <meta property="og:type" content="website">
-  <meta name="theme-color" content="#0b0b0c">
+  <meta name="theme-color" content="#0a0a0b">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;1,9..144,300&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div class="progress" id="progress"></div>
+
   <header class="nav" id="nav">
     <a class="brand" href="#top">faiew<span>.studio</span></a>
-    <nav>
+    <button class="menu" id="menu" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
+    <nav id="navLinks">
       <a href="#work">Work</a>
       <a href="#about">About</a>
       <a href="#contact">Contact</a>
@@ -26,54 +29,77 @@
 
   <main id="top">
     <section class="hero" id="hero">
-      <div class="hero-bg" id="heroBg"></div>
+      <div class="slides" id="slides"></div>
+      <div class="grain"></div>
       <div class="hero-content">
-        <p class="eyebrow">Photography</p>
-        <h1 id="siteTitle">Faiew Studio</h1>
-        <p class="lead" id="siteTagline">Moments, light and quiet details.</p>
-        <a class="btn" href="#work">View the work <span aria-hidden="true">↓</span></a>
+        <p class="eyebrow">Photography Portfolio</p>
+        <h1 id="siteTitle"><span>Faiew</span> <em>Studio</em></h1>
+        <p class="lead" id="siteTagline"></p>
+        <div class="hero-cta">
+          <a class="btn solid" href="#work">View the work</a>
+          <a class="btn" id="igHero" href="#" target="_blank" rel="noopener">@faiew.studio ↗</a>
+        </div>
       </div>
-      <div class="scroll-hint" aria-hidden="true"></div>
+      <div class="hero-meta"><span id="slideCount"></span><span class="line"></span><span>Scroll</span></div>
     </section>
+
+    <div class="marquee" aria-hidden="true"><div class="track" id="marquee"></div></div>
 
     <section class="work" id="work">
       <div class="section-head">
-        <h2>Selected work</h2>
+        <div>
+          <p class="eyebrow">Portfolio</p>
+          <h2>Selected <em>work</em></h2>
+        </div>
         <p class="count" id="count"></p>
       </div>
-      <div class="filters" id="filters" role="toolbar" aria-label="Filter photos"></div>
+      <div class="toolbar">
+        <div class="filters" id="filters" role="toolbar" aria-label="Filter photos"></div>
+        <div class="views" id="views" role="group" aria-label="Layout">
+          <button class="on" data-view="masonry" aria-label="Masonry layout">Masonry</button>
+          <button data-view="uniform" aria-label="Grid layout">Grid</button>
+        </div>
+      </div>
       <div class="grid" id="grid" aria-live="polite"></div>
       <p class="empty" id="empty" hidden>No photos yet — they appear here automatically once the Instagram sync runs.</p>
     </section>
 
     <section class="about" id="about">
-      <div class="about-inner">
-        <h2>About</h2>
-        <p id="bio"></p>
+      <div class="about-grid">
+        <div class="about-img" id="aboutImg"></div>
+        <div class="about-text">
+          <p class="eyebrow">About</p>
+          <h2>Light, patience &amp; <em>the quiet moment</em></h2>
+          <p id="bio"></p>
+          <div class="stats" id="stats"></div>
+        </div>
       </div>
     </section>
 
     <section class="contact" id="contact">
-      <h2>Let’s work together</h2>
-      <p>Bookings, prints and collaborations.</p>
+      <p class="eyebrow">Get in touch</p>
+      <h2>Let’s create something <em>beautiful</em></h2>
+      <a class="big-mail" id="emailLink" href="#"></a>
       <div class="contact-links">
-        <a class="btn" id="emailLink" href="#">Email me</a>
-        <a class="btn ghost" id="igLink" href="#" target="_blank" rel="noopener">Instagram</a>
+        <button class="btn solid" id="copyBtn" type="button">Copy email</button>
+        <a class="btn" id="igLink" href="#" target="_blank" rel="noopener">Instagram ↗</a>
       </div>
     </section>
   </main>
 
   <footer class="footer">
-    <span id="year"></span> Faiew Studio. All photographs are protected by copyright.
+    <span id="year"></span> Faiew Studio · All photographs are protected by copyright.
   </footer>
 
   <dialog class="lightbox" id="lightbox" aria-label="Photo viewer">
     <button class="lb-close" id="lbClose" aria-label="Close">✕</button>
+    <span class="lb-count" id="lbCount"></span>
     <button class="lb-nav prev" id="lbPrev" aria-label="Previous photo">‹</button>
     <figure>
       <img id="lbImg" alt="">
       <figcaption>
         <span id="lbCaption"></span>
+        <small id="lbDate"></small>
         <a id="lbLink" href="#" target="_blank" rel="noopener">View on Instagram ↗</a>
       </figcaption>
     </figure>
