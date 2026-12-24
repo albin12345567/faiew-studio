@@ -175,10 +175,18 @@ lb.addEventListener("touchend", (e) => {
   const dx = e.changedTouches[0].clientX - tx;
   if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
 });
-/* Download with watermark */
-$("lbDownload").addEventListener("click", async () => {
+
+/* Download with watermark (button is created here if it isn't in index.html) */
+let dl = $("lbDownload");
+if (!dl) {
+  dl = document.createElement("button");
+  dl.id = "lbDownload"; dl.className = "dl"; dl.type = "button";
+  dl.textContent = "Download photo";
+  $("lbLink").after(dl);
+}
+dl.addEventListener("click", async () => {
   const p = visible[current]; if (!p) return;
-  const btn = $("lbDownload"), label = "Download photo";
+  const btn = dl, label = "Download photo";
   btn.textContent = "Preparing…"; btn.disabled = true;
   try {
     const img = new Image();
@@ -204,4 +212,5 @@ $("lbDownload").addEventListener("click", async () => {
   } catch { btn.textContent = "Try again"; }
   btn.disabled = false;
 });
+
 load();
