@@ -175,5 +175,33 @@ lb.addEventListener("touchend", (e) => {
   const dx = e.changedTouches[0].clientX - tx;
   if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
 });
-
+/* Download with watermark */
+$("lbDownload").addEventListener("click", async () => {
+  const p = visible[current]; if (!p) return;
+  const btn = $("lbDownload"), label = "Download photo";
+  btn.textContent = "Preparing…"; btn.disabled = true;
+  try {
+    const img = new Image();
+    img.src = p.src;
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const g = c.getContext("2d");
+    g.drawImage(img, 0, 0);
+    const size = Math.max(18, Math.round(c.width * 0.035));
+    g.font = `500 ${size}px Inter, Arial, sans-serif`;
+    g.textAlign = "right"; g.textBaseline = "bottom";
+    g.shadowColor = "rgba(0,0,0,.55)"; g.shadowBlur = size * 0.25;
+    g.fillStyle = "rgba(255,255,255,.88)";
+    g.fillText(`© ${CONFIG.handle}`, c.width - size, c.height - size);
+    const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.97));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `faiew-studio-${p.id}.jpg`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    btn.textContent = label;
+  } catch { btn.textContent = "Try again"; }
+  btn.disabled = false;
+});
 load();
