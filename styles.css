@@ -189,3 +189,5 @@ em{font-style:normal;color:var(--muted)}
   .slides,.card{clip-path:none;transform:none}
   .card img{opacity:1;transform:none}
 }
+/* Download buttons are switched off. Delete this line to bring them back. */
+.card-dl,.lightbox figcaption .dl{display:none!important}
