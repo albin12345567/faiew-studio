@@ -126,12 +126,15 @@ function buildFilters() {
 const esc = (s = "") => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fmt = (d) => d ? new Date(d).toLocaleDateString("en-CA", { year: "numeric", month: "short", day: "numeric" }) : "";
 
+const DL_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>`;
+
 function render(list) {
   visible = list;
   $("count").textContent = `${list.length} photograph${list.length === 1 ? "" : "s"}`;
   $("grid").innerHTML = list.map((p, i) => `
     <figure class="card" data-i="${i}" style="--d:${(i % 6) * 70}ms">
       <img src="${p.src}" alt="${esc(p.caption || CONFIG.name + " photograph")}" loading="lazy" decoding="async">
+      <button class="card-dl" type="button" data-dl="${i}" aria-label="Download photo" title="Download photo">${DL_ICON}</button>
       <figcaption><small>${fmt(p.date)}</small>${esc((p.caption || "").slice(0, 70))}</figcaption>
     </figure>`).join("");
   const io = new IntersectionObserver((entries) => entries.forEach((en) => {
@@ -144,50 +147,13 @@ function render(list) {
   });
 }
 
-/* Lightbox */
-const lb = $("lightbox");
-function show(i) {
-  current = (i + visible.length) % visible.length;
-  const p = visible[current];
-  $("lbImg").src = p.src; $("lbImg").alt = p.caption || "";
-  $("lbCaption").textContent = p.caption || "";
-  $("lbDate").textContent = fmt(p.date);
-  $("lbCount").textContent = `${String(current + 1).padStart(2, "0")} / ${String(visible.length).padStart(2, "0")}`;
-  $("lbLink").href = p.permalink || CONFIG.instagram;
-  $("lbLink").hidden = !p.permalink;
-}
-$("grid").addEventListener("click", (e) => {
-  const c = e.target.closest(".card[data-i]"); if (!c) return;
-  show(+c.dataset.i); lb.showModal();
-});
-$("lbClose").onclick = () => lb.close();
-$("lbPrev").onclick = () => show(current - 1);
-$("lbNext").onclick = () => show(current + 1);
-lb.addEventListener("click", (e) => { if (e.target === lb) lb.close(); });
-addEventListener("keydown", (e) => {
-  if (!lb.open) return;
-  if (e.key === "ArrowLeft") show(current - 1);
-  if (e.key === "ArrowRight") show(current + 1);
-});
-let tx = 0;
-lb.addEventListener("touchstart", (e) => tx = e.touches[0].clientX, { passive: true });
-lb.addEventListener("touchend", (e) => {
-  const dx = e.changedTouches[0].clientX - tx;
-  if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
-});
-
-/* Download with watermark (button is created here if it isn't in index.html) */
-let dl = $("lbDownload");
-if (!dl) {
-  dl = document.createElement("button");
-  dl.id = "lbDownload"; dl.className = "dl"; dl.type = "button";
-  dl.textContent = "Download photo";
-  $("lbLink").after(dl);
-}
-dl.addEventListener("click", async () => {
-  const p = visible[current]; if (!p) return;
-  const btn = dl, label = "Download photo";
-  btn.textContent = "Preparing…"; btn.disabled = true;
+/* Download with watermark (used by the gallery buttons and the viewer button) */
+async function downloadPhoto(p, btn) {
+  if (!p || btn.disabled) return;
+  const idle = btn.innerHTML;
+  const isText = btn.id === "lbDownload";
+  btn.disabled = true; btn.classList.add("busy");
+  if (isText) btn.textContent = "Preparing…";
   try {
     const img = new Image();
     img.src = p.src;
@@ -208,9 +174,55 @@ dl.addEventListener("click", async () => {
     a.download = `faiew-studio-${p.id}.jpg`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    btn.textContent = label;
-  } catch { btn.textContent = "Try again"; }
-  btn.disabled = false;
+    btn.innerHTML = idle;
+  } catch {
+    if (isText) btn.textContent = "Try again"; else btn.innerHTML = idle;
+  }
+  btn.disabled = false; btn.classList.remove("busy");
+}
+
+/* Lightbox */
+const lb = $("lightbox");
+function show(i) {
+  current = (i + visible.length) % visible.length;
+  const p = visible[current];
+  $("lbImg").src = p.src; $("lbImg").alt = p.caption || "";
+  $("lbCaption").textContent = p.caption || "";
+  $("lbDate").textContent = fmt(p.date);
+  $("lbCount").textContent = `${String(current + 1).padStart(2, "0")} / ${String(visible.length).padStart(2, "0")}`;
+  $("lbLink").href = p.permalink || CONFIG.instagram;
+  $("lbLink").hidden = !p.permalink;
+}
+$("grid").addEventListener("click", (e) => {
+  const d = e.target.closest(".card-dl");
+  if (d) { e.stopPropagation(); downloadPhoto(visible[+d.dataset.dl], d); return; }
+  const c = e.target.closest(".card[data-i]"); if (!c) return;
+  show(+c.dataset.i); lb.showModal();
 });
+$("lbClose").onclick = () => lb.close();
+$("lbPrev").onclick = () => show(current - 1);
+$("lbNext").onclick = () => show(current + 1);
+lb.addEventListener("click", (e) => { if (e.target === lb) lb.close(); });
+addEventListener("keydown", (e) => {
+  if (!lb.open) return;
+  if (e.key === "ArrowLeft") show(current - 1);
+  if (e.key === "ArrowRight") show(current + 1);
+});
+let tx = 0;
+lb.addEventListener("touchstart", (e) => tx = e.touches[0].clientX, { passive: true });
+lb.addEventListener("touchend", (e) => {
+  const dx = e.changedTouches[0].clientX - tx;
+  if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
+});
+
+/* Viewer download button (created here if it isn't in index.html) */
+let dl = $("lbDownload");
+if (!dl) {
+  dl = document.createElement("button");
+  dl.id = "lbDownload"; dl.className = "dl"; dl.type = "button";
+  dl.textContent = "Download photo";
+  $("lbLink").after(dl);
+}
+dl.addEventListener("click", () => downloadPhoto(visible[current], dl));
 
 load();
